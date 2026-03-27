@@ -1,26 +1,40 @@
 <?php
 
-use App\Events\CarMoved;
-use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
-
-/* |-------------------------------------------------------------------------- | Web Routes |-------------------------------------------------------------------------- | | Here is where you can register web routes for your application. These | routes are loaded by the RouteServiceProvider within a group which | contains the "web" middleware group. Now create something great! | */
+use App\Http\Controllers\TripController;
+use App\Http\Controllers\UserSettingController;
+use App\Http\Controllers\GeofenceController;
 
 Route::get('/', function () {
-    return view('app');
-});
+    return view('welcome');
+})->name('home');
 
-Route::get('/driver', function () {
-    return view('driver');
-});
+// ── Public share view (no auth required) ──────────────────────────────────────
+Route::get('/share/{token}', [TripController::class , 'publicView'])->name('trip.public');
 
-Route::get('/app', function () {
-    return view('app');
-});
+// ── Authenticated routes ──────────────────────────────────────────────────────
+Route::middleware(['auth'])->group(function () {
 
-Route::get('/move', function () {
-    // event(new CarMoved(53.6304438,10.0472128));
-    // event(new CarMoved(53.6304438,10.0472128));
-    event(new CarMoved(53.6315479, 10.0470709));
-    dump('Car moved');
-});
+    // Dashboard & trips
+    Route::get('/dashboard', [TripController::class , 'index'])->name('dashboard');
+    Route::get('/trips/{trip}', [TripController::class , 'show'])->name('trips.show');
+    Route::post('/trips', [TripController::class , 'store'])->name('trips.store');
+    Route::post('/trips/{trip}/initialize', [TripController::class , 'initialize'])->name('trips.initialize');
+
+    // Feature 2: Share live trip link
+    Route::post('/trips/{trip}/share', [TripController::class , 'share'])->name('trips.share');
+    Route::post('/trips/{trip}/revoke-share', [TripController::class , 'revokeShare'])->name('trips.revokeShare');
+
+        // User Settings
+        Route::get('/settings', [UserSettingController::class , 'get'])->name('settings.get');
+        Route::post('/settings', [UserSettingController::class , 'save'])->name('settings.save');
+        Route::post('/settings/delete-location', [UserSettingController::class , 'deleteLocationHistory'])->name('settings.deleteLocation');
+
+        // Feature 3: Geofences
+        Route::get('/geofences', [GeofenceController::class , 'index'])->name('geofences.index');
+        Route::post('/geofences', [GeofenceController::class , 'store'])->name('geofences.store');
+        Route::delete('/geofences/{geofence}', [GeofenceController::class , 'destroy'])->name('geofences.destroy');
+        Route::post('/geofences/check', [GeofenceController::class , 'check'])->name('geofences.check');
+    });
+
+require __DIR__ . '/auth.php';
